@@ -1,9 +1,19 @@
-# hypertok-core — HyperTok native core (M1, lane A)
+# hypertok-core — HyperTok native core + server/client (M1 codec, M2 headless)
 
 SPDX-License-Identifier: GPL-3.0-or-later
 Copyright (C) 2026 Erin and contributors
 
-The wire-v1 codec in Rust: std-only, zero external dependencies, no I/O.
+Wire-v1 codec, .htok markup parser, Tok-subset script interpreter, and
+headless server/CLI client in Rust: std-only, zero external dependencies.
+M2 (2026-12-24): `src/markup.rs` (F3), `src/script.rs` (F4, fuel 100k,
+atomic handlers), `src/session.rs` + `src/bin/hypertok-serve.rs` /
+`hypertok-client.rs` (site-session state machine over plain TCP — no TLS,
+loopback/trusted networks only; TLS honestly deferred, std has none and
+this crate takes no external crates). Counter example interop verified
+both directions vs the Python reference: native server + Python client
+and Python server + native client both 511 wire bytes for hello+tree+
+3 clicks+1 add; native serve RSS 2,568 KiB measured. Tests: 56 total
+(40 unit + 15 integration/conformance + 1 doc), clippy clean.
 Implements `../spec/F1-wire.md` (framing, canonical varint/zigzag/typed
 values, frame + error registries, hard limits, unknown tolerance) and
 `../spec/F2-tree-diffs.md` (component-tree encode/decode, diff
@@ -15,11 +25,10 @@ other than 0/1, NaN/±Inf/−0.0 floats, unsorted/duplicate keys,
 duplicate node ids, limit violations, invalid UTF-8, and trailing
 bytes are all named errors. No decoder panics on malformed input.
 
-Out of scope for this crate (other lanes): transport/TLS and the
-site-session state machine (one-outstanding-request, deadlines),
-registry/trust payloads (F5, lane 3 — allocated registry/peer frame
-types are reported `unsupported_frame` on a site session, payloads
-opaque), markup (F3), scripting (F4), rendering (F7).
+Out of scope for this crate (other lanes): TLS transport, registry/trust
+payloads (F5, lane 3 / Dr. Useful — allocated registry/peer frame types
+are reported `unsupported_frame` on a site session, payloads opaque),
+rendering (F7, Pluto M4).
 
 ## Layout
 

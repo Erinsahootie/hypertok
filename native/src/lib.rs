@@ -28,6 +28,9 @@
 pub mod diff;
 pub mod error;
 pub mod frame;
+pub mod markup;
+pub mod script;
+pub mod session;
 pub mod tree;
 pub mod value;
 pub mod wire;

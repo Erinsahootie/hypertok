@@ -100,12 +100,13 @@ Honest numbers from the demo/tests, not projections:
 | Same tree as JSON | 1,042 B (4.1× larger) |
 | Minimal hand-written HTML+CSS+JS equivalent page (no HTTP headers, no TLS, no favicon, first load only) | 788 B |
 | Server process RSS (Python reference impl) | 17.4 MiB |
+| Native serve RSS (Rust, M2, measured) | **2,568 KiB** |
 | Client process RSS (Python reference impl) | 16.1 MiB |
 | Whole prototype | 512 lines, 124 KiB on disk |
 
-Read those fairly: the Python interpreter dominates RSS — a native Tok/Rust
-server/client should land in low single-digit MiB, but that is an estimate
-until built. The wire numbers are the real result: interactions cost tens of
+Read those fairly: the Python interpreter dominates its RSS. The native
+Rust server (M2) measured 2,568 KiB RSS serving the counter, and interop
+with the Python reference both directions at the same 511 wire bytes. The wire numbers are the real result: interactions cost tens of
 bytes because only the change travels, and the initial tree is a quarter of
 its JSON size before any compression. A real web page doing this job would
 also pay HTTP/TLS headers, and usually a JS framework measured in hundreds
@@ -123,7 +124,7 @@ public-key signatures are required before real deployment (see SPEC §7).
 
 ## Roadmap
 
-1. Tok/Rust native server + client (the RAM win), TLS, public-key registry.
+1. ~~Tok/Rust native server + client~~ done M2 (plain TCP); TLS, public-key registry next.
 2. Networked registry service; name registration flow.
 3. Client engine inside Pluto beside the HTML engine, sharing shell/GPU
    paint; Bright & Cool theme tokens.
@@ -135,6 +136,7 @@ public-key signatures are required before real deployment (see SPEC §7).
 
 ## Status
 
-Prototype v0, local only, not pushed anywhere. Built 2026-12-24 at Erin's
-direction ("internet 2 … our own protocols … hypertok markup language").
-Repo creation is Erin's/Joel's call.
+M2 native server/client built local 2026-12-24 (markup+script ports,
+interop both directions, 511 B, serve RSS 2,568 KiB) on top of pushed
+M1 `d9ae181`; M2 not pushed — Erin's word. Registry/trust is Dr. Useful's
+lane 3. TLS + public-key registry are M3.
