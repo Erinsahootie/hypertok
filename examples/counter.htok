@@ -1,0 +1,19 @@
+// HyperTok markup: a component tree. No cascade, no DOM, props are explicit.
+page title="Counter" {
+  column gap=12 {
+    heading "HyperTok counter"
+    text id=count "Count: {count}"
+    row gap=8 {
+      button id=inc on_click=inc "+1"
+      button id=dec on_click=dec "-1"
+      button id=reset on_click=reset "Reset"
+    }
+    input id=new_item placeholder="New item"
+    button id=add on_click=add "Add item"
+    list id=items {
+      for item in items {
+        item "{item}"
+      }
+    }
+  }
+}

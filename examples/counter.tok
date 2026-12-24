@@ -1,0 +1,12 @@
+// Tok scripting subset: typed state + event handlers. No imports, no I/O.
+state count: i64 = 0;
+state items: [str] = ["first item"];
+
+fn inc() { count += 1; }
+fn dec() { count -= 1; }
+fn reset() { count = 0; }
+fn add() {
+    if input.new_item != "" {
+        items.append(input.new_item);
+    }
+}
