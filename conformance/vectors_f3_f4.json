@@ -1,0 +1,1595 @@
+{
+  "name": "HyperTok F3/F4 conformance vectors",
+  "version": 1,
+  "spec": [
+    "spec/F3-markup-components.md",
+    "spec/F4-scripting-capabilities.md"
+  ],
+  "date": "2026-12-24",
+  "how_to_run": {
+    "parse": "parse source as .htok; compare full node tree {tag,id,props,text,children} or error_contains",
+    "render": "render source against state (or script initial state); compare tree",
+    "handler": "load script, run events in order (inputs = EVENT input map); compare final state or error",
+    "check": "run authoring checker / site load cross-checks; compare symbolic error_code (null = valid)",
+    "status": "implemented = verified against hypertok.py v0 on 2026-12-24; roadmap = frozen expectation, v0 diverges as noted in each case's v0 field — do not count roadmap cases as passing or failing v0"
+  },
+  "counts": {
+    "implemented": 30,
+    "roadmap": 42,
+    "total": 72
+  },
+  "cases": [
+    {
+      "id": "f3-parse-minimal",
+      "kind": "parse",
+      "status": "implemented",
+      "spec": "F3 §3",
+      "source": "page title=\"Hi\" { text \"hello\" }",
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {
+            "title": "Hi"
+          },
+          "text": null,
+          "children": [
+            {
+              "tag": "text",
+              "id": "",
+              "props": {},
+              "text": "hello",
+              "children": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f3-parse-prop-types",
+      "kind": "parse",
+      "status": "implemented",
+      "spec": "F3 §5.5",
+      "source": "page { column gap=12 ratio=1.5 on=true off=false name=bare neg=-3 }",
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {},
+          "text": null,
+          "children": [
+            {
+              "tag": "column",
+              "id": "",
+              "props": {
+                "gap": 12,
+                "ratio": 1.5,
+                "on": true,
+                "off": false,
+                "name": "bare",
+                "neg": -3
+              },
+              "text": null,
+              "children": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f3-parse-id-lifted",
+      "kind": "parse",
+      "status": "implemented",
+      "spec": "F3 §3 rule 4",
+      "source": "page { button id=inc on_click=inc \"+1\" }",
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {},
+          "text": null,
+          "children": [
+            {
+              "tag": "button",
+              "id": "inc",
+              "props": {
+                "on_click": "inc"
+              },
+              "text": "+1",
+              "children": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f3-parse-comments",
+      "kind": "parse",
+      "status": "implemented",
+      "spec": "F3 §2",
+      "source": "// lead\npage title=\"T\" { // inner\n text \"x\" } // tail",
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {
+            "title": "T"
+          },
+          "text": null,
+          "children": [
+            {
+              "tag": "text",
+              "id": "",
+              "props": {},
+              "text": "x",
+              "children": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f3-parse-escapes-unicode",
+      "kind": "parse",
+      "status": "implemented",
+      "spec": "F3 §2",
+      "source": "page title=\"héllo ☃\" { text \"a\\nb\\\"c\\\\dA\" }",
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {
+            "title": "héllo ☃"
+          },
+          "text": null,
+          "children": [
+            {
+              "tag": "text",
+              "id": "",
+              "props": {},
+              "text": "a\nb\"c\\dA",
+              "children": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f3-parse-unknown-tag",
+      "kind": "parse",
+      "status": "implemented",
+      "spec": "F3 §8.1",
+      "source": "page { wibble foo=1 \"hi\" { text \"kid\" } }",
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {},
+          "text": null,
+          "children": [
+            {
+              "tag": "wibble",
+              "id": "",
+              "props": {
+                "foo": 1
+              },
+              "text": "hi",
+              "children": [
+                {
+                  "tag": "text",
+                  "id": "",
+                  "props": {},
+                  "text": "kid",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "note": "Unknown tags parse and travel as 255+string; client renders children/text in place."
+    },
+    {
+      "id": "f3-parse-text-and-children",
+      "kind": "parse",
+      "status": "implemented",
+      "spec": "F3 §3",
+      "source": "page { item \"label\" { text \"sub\" } }",
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {},
+          "text": null,
+          "children": [
+            {
+              "tag": "item",
+              "id": "",
+              "props": {},
+              "text": "label",
+              "children": [
+                {
+                  "tag": "text",
+                  "id": "",
+                  "props": {},
+                  "text": "sub",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f3-parse-trailing-tokens",
+      "kind": "parse",
+      "status": "implemented",
+      "spec": "F3 §3 rule 1",
+      "source": "page {} page {}",
+      "expect": {
+        "error_contains": "trailing tokens"
+      }
+    },
+    {
+      "id": "f3-render-counter",
+      "kind": "render",
+      "status": "implemented",
+      "spec": "F3 §6, examples/",
+      "source": "// HyperTok markup: a component tree. No cascade, no DOM, props are explicit.\npage title=\"Counter\" {\n  column gap=12 {\n    heading \"HyperTok counter\"\n    text id=count \"Count: {count}\"\n    row gap=8 {\n      button id=inc on_click=inc \"+1\"\n      button id=dec on_click=dec \"-1\"\n      button id=reset on_click=reset \"Reset\"\n    }\n    input id=new_item placeholder=\"New item\"\n    button id=add on_click=add \"Add item\"\n    list id=items {\n      for item in items {\n        item \"{item}\"\n      }\n    }\n  }\n}\n",
+      "script": "// Tok scripting subset: typed state + event handlers. No imports, no I/O.\nstate count: i64 = 0;\nstate items: [str] = [\"first item\"];\n\nfn inc() { count += 1; }\nfn dec() { count -= 1; }\nfn reset() { count = 0; }\nfn add() {\n    if input.new_item != \"\" {\n        items.append(input.new_item);\n    }\n}\n",
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {
+            "title": "Counter"
+          },
+          "text": null,
+          "children": [
+            {
+              "tag": "column",
+              "id": "",
+              "props": {
+                "gap": 12
+              },
+              "text": null,
+              "children": [
+                {
+                  "tag": "heading",
+                  "id": "",
+                  "props": {},
+                  "text": "HyperTok counter",
+                  "children": []
+                },
+                {
+                  "tag": "text",
+                  "id": "count",
+                  "props": {},
+                  "text": "Count: 0",
+                  "children": []
+                },
+                {
+                  "tag": "row",
+                  "id": "",
+                  "props": {
+                    "gap": 8
+                  },
+                  "text": null,
+                  "children": [
+                    {
+                      "tag": "button",
+                      "id": "inc",
+                      "props": {
+                        "on_click": "inc"
+                      },
+                      "text": "+1",
+                      "children": []
+                    },
+                    {
+                      "tag": "button",
+                      "id": "dec",
+                      "props": {
+                        "on_click": "dec"
+                      },
+                      "text": "-1",
+                      "children": []
+                    },
+                    {
+                      "tag": "button",
+                      "id": "reset",
+                      "props": {
+                        "on_click": "reset"
+                      },
+                      "text": "Reset",
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "tag": "input",
+                  "id": "new_item",
+                  "props": {
+                    "placeholder": "New item"
+                  },
+                  "text": null,
+                  "children": []
+                },
+                {
+                  "tag": "button",
+                  "id": "add",
+                  "props": {
+                    "on_click": "add"
+                  },
+                  "text": "Add item",
+                  "children": []
+                },
+                {
+                  "tag": "list",
+                  "id": "items",
+                  "props": {},
+                  "text": null,
+                  "children": [
+                    {
+                      "tag": "item",
+                      "id": "",
+                      "props": {},
+                      "text": "first item",
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f3-render-interp-types",
+      "kind": "render",
+      "status": "implemented",
+      "spec": "F3 §6.1",
+      "source": "page { text \"i={i} f={f} s={s} n={len(xs)} e={i + 1}\" }",
+      "state": {
+        "i": 3,
+        "f": 3.25,
+        "s": "hi",
+        "xs": [
+          1,
+          2
+        ]
+      },
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {},
+          "text": null,
+          "children": [
+            {
+              "tag": "text",
+              "id": "",
+              "props": {},
+              "text": "i=3 f=3.25 s=hi n=2 e=4",
+              "children": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f3-render-interp-prop",
+      "kind": "render",
+      "status": "implemented",
+      "spec": "F3 §6.1",
+      "source": "page { text label=\"n={n}\" \"x\" }",
+      "state": {
+        "n": 7
+      },
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {},
+          "text": null,
+          "children": [
+            {
+              "tag": "text",
+              "id": "",
+              "props": {
+                "label": "n=7"
+              },
+              "text": "x",
+              "children": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f3-render-for-list",
+      "kind": "render",
+      "status": "implemented",
+      "spec": "F3 §6.2",
+      "source": "page { list id=items { for item in items { item \"{item}\" } } }",
+      "state": {
+        "items": [
+          "a",
+          "b"
+        ]
+      },
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {},
+          "text": null,
+          "children": [
+            {
+              "tag": "list",
+              "id": "items",
+              "props": {},
+              "text": null,
+              "children": [
+                {
+                  "tag": "item",
+                  "id": "",
+                  "props": {},
+                  "text": "a",
+                  "children": []
+                },
+                {
+                  "tag": "item",
+                  "id": "",
+                  "props": {},
+                  "text": "b",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f3-render-for-empty",
+      "kind": "render",
+      "status": "implemented",
+      "spec": "F3 §6.2",
+      "source": "page { list { for x in xs { item \"{x}\" } } }",
+      "state": {
+        "xs": []
+      },
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {},
+          "text": null,
+          "children": [
+            {
+              "tag": "list",
+              "id": "",
+              "props": {},
+              "text": null,
+              "children": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f3-render-for-shadow",
+      "kind": "render",
+      "status": "implemented",
+      "spec": "F3 §6.2",
+      "source": "page { column { for count in xs { text \"{count}\" } } }",
+      "state": {
+        "count": 99,
+        "xs": [
+          1,
+          2
+        ]
+      },
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {},
+          "text": null,
+          "children": [
+            {
+              "tag": "column",
+              "id": "",
+              "props": {},
+              "text": null,
+              "children": [
+                {
+                  "tag": "text",
+                  "id": "",
+                  "props": {},
+                  "text": "1",
+                  "children": []
+                },
+                {
+                  "tag": "text",
+                  "id": "",
+                  "props": {},
+                  "text": "2",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f4-handler-counter",
+      "kind": "handler",
+      "status": "implemented",
+      "spec": "F4 §5.3",
+      "script": "// Tok scripting subset: typed state + event handlers. No imports, no I/O.\nstate count: i64 = 0;\nstate items: [str] = [\"first item\"];\n\nfn inc() { count += 1; }\nfn dec() { count -= 1; }\nfn reset() { count = 0; }\nfn add() {\n    if input.new_item != \"\" {\n        items.append(input.new_item);\n    }\n}\n",
+      "events": [
+        {
+          "handler": "inc"
+        },
+        {
+          "handler": "inc"
+        },
+        {
+          "handler": "dec"
+        }
+      ],
+      "expect": {
+        "state": {
+          "count": 1,
+          "items": [
+            "first item"
+          ]
+        }
+      }
+    },
+    {
+      "id": "f4-handler-add-item",
+      "kind": "handler",
+      "status": "implemented",
+      "spec": "F4 §3.4 input.<id>",
+      "script": "// Tok scripting subset: typed state + event handlers. No imports, no I/O.\nstate count: i64 = 0;\nstate items: [str] = [\"first item\"];\n\nfn inc() { count += 1; }\nfn dec() { count -= 1; }\nfn reset() { count = 0; }\nfn add() {\n    if input.new_item != \"\" {\n        items.append(input.new_item);\n    }\n}\n",
+      "events": [
+        {
+          "handler": "add",
+          "inputs": {
+            "new_item": "x"
+          }
+        },
+        {
+          "handler": "add",
+          "inputs": {
+            "new_item": ""
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "count": 0,
+          "items": [
+            "first item",
+            "x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "f4-handler-reset",
+      "kind": "handler",
+      "status": "implemented",
+      "spec": "F4 §5.3",
+      "script": "// Tok scripting subset: typed state + event handlers. No imports, no I/O.\nstate count: i64 = 0;\nstate items: [str] = [\"first item\"];\n\nfn inc() { count += 1; }\nfn dec() { count -= 1; }\nfn reset() { count = 0; }\nfn add() {\n    if input.new_item != \"\" {\n        items.append(input.new_item);\n    }\n}\n",
+      "events": [
+        {
+          "handler": "inc"
+        },
+        {
+          "handler": "reset"
+        }
+      ],
+      "expect": {
+        "state": {
+          "count": 0,
+          "items": [
+            "first item"
+          ]
+        }
+      }
+    },
+    {
+      "id": "f4-handler-arith",
+      "kind": "handler",
+      "status": "implemented",
+      "spec": "F4 §3.3 precedence",
+      "script": "state n: i64 = 10; fn go() { n = (n + 1) * 2 - 3; }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ],
+      "expect": {
+        "state": {
+          "n": 19
+        }
+      }
+    },
+    {
+      "id": "f4-handler-mod",
+      "kind": "handler",
+      "status": "implemented",
+      "spec": "F4 §4",
+      "script": "state n: i64 = 7; fn go() { n = n % 3; }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ],
+      "expect": {
+        "state": {
+          "n": 1
+        }
+      }
+    },
+    {
+      "id": "f4-handler-if-no-else",
+      "kind": "handler",
+      "status": "implemented",
+      "spec": "F4 §3.1",
+      "script": "state n: i64 = 0; fn go() { if n == 0 { n = 1; } n += 10; }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ],
+      "expect": {
+        "state": {
+          "n": 11
+        }
+      }
+    },
+    {
+      "id": "f4-handler-nested-if",
+      "kind": "handler",
+      "status": "implemented",
+      "spec": "F4 §3.1",
+      "script": "state n: i64 = 0; fn go() { if true { if n < 1 { n = 3; } } }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ],
+      "expect": {
+        "state": {
+          "n": 3
+        }
+      }
+    },
+    {
+      "id": "f4-handler-len-index",
+      "kind": "handler",
+      "status": "implemented",
+      "spec": "F4 §4",
+      "script": "state xs: [str] = [\"a\", \"bb\"]; state n: i64 = 0; state s: str = \"\"; fn go() { n = len(xs); s = xs[1]; }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ],
+      "expect": {
+        "state": {
+          "xs": [
+            "a",
+            "bb"
+          ],
+          "n": 2,
+          "s": "bb"
+        }
+      }
+    },
+    {
+      "id": "f4-handler-append-expr",
+      "kind": "handler",
+      "status": "implemented",
+      "spec": "F4 §3.1",
+      "script": "state xs: [i64] = []; state n: i64 = 2; fn go() { xs.append(n + 1); }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ],
+      "expect": {
+        "state": {
+          "xs": [
+            3
+          ],
+          "n": 2
+        }
+      }
+    },
+    {
+      "id": "f4-handler-string-concat",
+      "kind": "handler",
+      "status": "implemented",
+      "spec": "F4 §4",
+      "script": "state s: str = \"a\"; fn go() { s += \"b\"; }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ],
+      "expect": {
+        "state": {
+          "s": "ab"
+        }
+      }
+    },
+    {
+      "id": "f4-handler-unary",
+      "kind": "handler",
+      "status": "implemented",
+      "spec": "F4 §3.3",
+      "script": "state n: i64 = 5; fn go() { n = -n; }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ],
+      "expect": {
+        "state": {
+          "n": -5
+        }
+      }
+    },
+    {
+      "id": "f4-handler-unknown",
+      "kind": "handler",
+      "status": "implemented",
+      "spec": "F4 §5.3",
+      "script": "state n: i64 = 0; fn go() { n = 1; }",
+      "events": [
+        {
+          "handler": "nope"
+        }
+      ],
+      "expect": {
+        "error_contains": "no handler nope",
+        "state": {
+          "n": 0
+        }
+      },
+      "note": "Frozen wire behaviour: ERROR handler_unknown (F1 code 13), session survives (roadmap); v0 raises KeyError."
+    },
+    {
+      "id": "f4-handler-while-rejected",
+      "kind": "handler",
+      "status": "implemented",
+      "spec": "F4 §3.2",
+      "script": "state n: i64 = 0; fn go() { while true { n = 1; } }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ],
+      "expect": {
+        "error_contains": "unsupported statement"
+      },
+      "note": "Frozen: load-time E_SCRIPT_SYNTAX naming the rule (roadmap); v0 rejects at run time."
+    },
+    {
+      "id": "f4-handler-import-rejected",
+      "kind": "handler",
+      "status": "implemented",
+      "spec": "F4 §3.2",
+      "script": "state n: i64 = 0; fn go() { import os; }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ],
+      "expect": {
+        "error_contains": "unsupported statement"
+      }
+    },
+    {
+      "id": "f4-handler-unknown-fn",
+      "kind": "handler",
+      "status": "implemented",
+      "spec": "F4 §6 default-deny",
+      "script": "state n: i64 = 0; fn go() { n = open(\"x\"); }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ],
+      "expect": {
+        "error_contains": "open"
+      },
+      "note": "Frozen: load-time error, no such function exists (roadmap); v0 NameError at run time."
+    },
+    {
+      "id": "f4-state-literals",
+      "kind": "handler",
+      "status": "implemented",
+      "spec": "F4 §3.4",
+      "script": "state a: i64 = -3; state b: f64 = 1.5; state c: str = \"x\"; state d: bool = true; state e: [str] = [\"a\", \"b\"]; fn go() { a += 1; }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ],
+      "expect": {
+        "state": {
+          "a": -2,
+          "b": 1.5,
+          "c": "x",
+          "d": true,
+          "e": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    },
+    {
+      "id": "f3-roadmap-if-block",
+      "kind": "render",
+      "status": "roadmap",
+      "spec": "F3 §6.3",
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {},
+          "text": null,
+          "children": [
+            {
+              "tag": "column",
+              "id": "",
+              "props": {},
+              "text": null,
+              "children": [
+                {
+                  "tag": "text",
+                  "id": "",
+                  "props": {},
+                  "text": "Positive",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "v0": "v0 has no if blocks in markup",
+      "source": "page { column { if count > 0 { text \"Positive\" } } }",
+      "state": {
+        "count": 1
+      }
+    },
+    {
+      "id": "f3-roadmap-nested-for",
+      "kind": "render",
+      "status": "roadmap",
+      "spec": "F3 §6.2",
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {},
+          "text": null,
+          "children": [
+            {
+              "tag": "column",
+              "id": "",
+              "props": {},
+              "text": null,
+              "children": [
+                {
+                  "tag": "text",
+                  "id": "",
+                  "props": {},
+                  "text": "p",
+                  "children": []
+                },
+                {
+                  "tag": "text",
+                  "id": "",
+                  "props": {},
+                  "text": "q",
+                  "children": []
+                },
+                {
+                  "tag": "text",
+                  "id": "",
+                  "props": {},
+                  "text": "p",
+                  "children": []
+                },
+                {
+                  "tag": "text",
+                  "id": "",
+                  "props": {},
+                  "text": "q",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "v0": "v0 misparses nested for into bogus sibling tags",
+      "source": "page { column { for x in a { for y in b { text \"{y}\" } } } }",
+      "state": {
+        "a": [
+          1,
+          2
+        ],
+        "b": [
+          "p",
+          "q"
+        ]
+      }
+    },
+    {
+      "id": "f3-roadmap-comment-in-string",
+      "kind": "parse",
+      "status": "roadmap",
+      "spec": "F3 §2",
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {
+            "title": "a // b"
+          },
+          "text": null,
+          "children": [
+            {
+              "tag": "text",
+              "id": "",
+              "props": {},
+              "text": "x",
+              "children": []
+            }
+          ]
+        }
+      },
+      "v0": "v0 strips // inside strings, silently truncating the page",
+      "source": "page title=\"a // b\" { text \"x\" }"
+    },
+    {
+      "id": "f3-roadmap-dup-id",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F3 §3 rule 5",
+      "expect": {
+        "error_code": "E_MARKUP_DUP_ID"
+      },
+      "v0": "v0 never checks duplicate ids",
+      "source": "page { column { text id=a \"1\" text id=a \"2\" } }"
+    },
+    {
+      "id": "f3-roadmap-dup-prop",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F3 §3 rule 5",
+      "expect": {
+        "error_code": "E_MARKUP_DUP_PROP"
+      },
+      "v0": "v0 silently overwrites",
+      "source": "page { column gap=8 gap=12 { text \"x\" } }"
+    },
+    {
+      "id": "f3-roadmap-bare-prop",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F3 §3 rule 2",
+      "expect": {
+        "error_code": "E_MARKUP_SYNTAX"
+      },
+      "v0": "v0 misparses disabled as a sibling node",
+      "source": "page { button disabled \"x\" }"
+    },
+    {
+      "id": "f3-roadmap-prop-after-text",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F3 §3 rule 2",
+      "expect": {
+        "error_code": "E_MARKUP_SYNTAX"
+      },
+      "v0": "v0 misparses gap=2 as sibling nodes",
+      "source": "page { text \"hi\" gap=2 }"
+    },
+    {
+      "id": "f3-roadmap-undeclared-interp",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F3 §6.1",
+      "expect": {
+        "error_code": "E_MARKUP_UNDECLARED_STATE"
+      },
+      "v0": "v0 raises NameError at render",
+      "source": "page { text \"{nope}\" }",
+      "script": "state n: i64 = 0; fn go() { n = 1; }"
+    },
+    {
+      "id": "f3-roadmap-bool-interp",
+      "kind": "render",
+      "status": "roadmap",
+      "spec": "F3 §6.1 to-string",
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {},
+          "text": null,
+          "children": [
+            {
+              "tag": "text",
+              "id": "",
+              "props": {},
+              "text": "true",
+              "children": []
+            }
+          ]
+        }
+      },
+      "v0": "v0 renders Python True",
+      "source": "page { text \"{b}\" }",
+      "state": {
+        "b": true
+      }
+    },
+    {
+      "id": "f3-roadmap-list-interp",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F3 §6.1 to-string",
+      "expect": {
+        "error_code": "E_MARKUP_PROP_TYPE"
+      },
+      "v0": "v0 renders a Python list repr",
+      "source": "page { text \"{xs}\" }",
+      "script": "state xs: [i64] = [1]; fn go() { xs.append(2); }"
+    },
+    {
+      "id": "f3-roadmap-literal-braces",
+      "kind": "render",
+      "status": "roadmap",
+      "spec": "F3 §2 escapes",
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {},
+          "text": null,
+          "children": [
+            {
+              "tag": "text",
+              "id": "",
+              "props": {},
+              "text": "a {x}",
+              "children": []
+            }
+          ]
+        }
+      },
+      "v0": "v0 JSON decoder rejects \\{",
+      "source": "page { text \"a \\{x\\}\" }",
+      "state": {
+        "x": 1
+      }
+    },
+    {
+      "id": "f3-roadmap-typed-interp-prop",
+      "kind": "render",
+      "status": "roadmap",
+      "spec": "F3 §6.3",
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {},
+          "text": null,
+          "children": [
+            {
+              "tag": "progress",
+              "id": "",
+              "props": {
+                "label": "Load",
+                "value": 3,
+                "max": 10
+              },
+              "text": null,
+              "children": []
+            }
+          ]
+        }
+      },
+      "v0": "v0 has no typed-interp props and no progress tag",
+      "source": "page { progress label=\"Load\" value={done} max=10 }",
+      "state": {
+        "done": 3
+      }
+    },
+    {
+      "id": "f3-roadmap-label-required",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F3 §4.2",
+      "expect": {
+        "error_code": "E_MARKUP_REQUIRED_PROP"
+      },
+      "v0": "v0 has no checker; counter.htok input has no label yet",
+      "source": "page { input id=new_item placeholder=\"New item\" }"
+    },
+    {
+      "id": "f3-roadmap-alt-required",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F3 §4.2",
+      "expect": {
+        "error_code": "E_MARKUP_REQUIRED_PROP"
+      },
+      "v0": "v0 image props unspecified, unchecked",
+      "source": "page { image src=\"logo.png\" }"
+    },
+    {
+      "id": "f3-roadmap-unknown-prop",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F3 §4.2/§7",
+      "expect": {
+        "error_code": "E_MARKUP_UNKNOWN_PROP"
+      },
+      "v0": "v0 accepts any prop (wire tolerance is separate, F3 §8.2)",
+      "source": "page { text colour=\"red\" \"x\" }"
+    },
+    {
+      "id": "f3-roadmap-spacing-scale",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F3 §5.3",
+      "expect": {
+        "error_code": "E_MARKUP_PROP_TYPE"
+      },
+      "v0": "v0 accepts gap=13 and gap=\"wide\"",
+      "source": "page { column gap=13 { text \"x\" } }"
+    },
+    {
+      "id": "f3-roadmap-heading-level",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F3 §4.2",
+      "expect": {
+        "error_code": "E_MARKUP_PROP_TYPE"
+      },
+      "v0": "v0 heading has no level prop",
+      "source": "page { heading level=9 \"x\" }"
+    },
+    {
+      "id": "f3-roadmap-catalog-v1-tags",
+      "kind": "parse",
+      "status": "roadmap",
+      "spec": "F3 §4.1 ids 12-22 (allocation request to Lane A, F2 §3)",
+      "expect": {
+        "tag_ids": {
+          "section": 12,
+          "card": 13,
+          "divider": 14,
+          "code": 15,
+          "quote": 16,
+          "checkbox": 17,
+          "textarea": 18,
+          "select": 19,
+          "option": 20,
+          "progress": 21,
+          "badge": 22
+        }
+      },
+      "v0": "v0 parses these as unknown tags (255+string); codec table ends at spacer=11",
+      "source": "page title=\"T\" { section label=\"S\" { card { badge tone=success \"ok\" divider code \"x\" quote cite=\"c\" \"q\" } } }"
+    },
+    {
+      "id": "f3-roadmap-on-input-binding",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F3 §7",
+      "expect": {
+        "error_code": null,
+        "note": "valid: on_input binds to declared handler, input.q is str"
+      },
+      "v0": "v0 only wires on_click; no cross-check exists",
+      "source": "page { input id=q label=\"Search\" on_input=search }",
+      "script": "state q: str = \"\"; fn search() { q = input.q; }"
+    },
+    {
+      "id": "f3-roadmap-unbound-handler",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F3 §7",
+      "expect": {
+        "error_code": "E_MARKUP_UNBOUND_HANDLER"
+      },
+      "v0": "v0 never cross-checks markup against script",
+      "source": "page { button id=b on_click=missing \"Go\" }",
+      "script": "state n: i64 = 0; fn go() { n = 1; }"
+    },
+    {
+      "id": "f3-roadmap-empty-text",
+      "kind": "render",
+      "status": "roadmap",
+      "spec": "F3 §6.1",
+      "expect": {
+        "tree": {
+          "tag": "page",
+          "id": "",
+          "props": {},
+          "text": null,
+          "children": [
+            {
+              "tag": "text",
+              "id": "",
+              "props": {},
+              "text": "",
+              "children": []
+            }
+          ]
+        }
+      },
+      "v0": "v0 collapses empty text to null on render",
+      "source": "page { text \"\" }",
+      "state": {}
+    },
+    {
+      "id": "f3-roadmap-for-over-string",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F3 §6.2",
+      "expect": {
+        "error_code": "E_MARKUP_PROP_TYPE"
+      },
+      "v0": "v0 iterates a string character-wise",
+      "source": "page { list { for x in s { item \"{x}\" } } }",
+      "script": "state s: str = \"ab\"; fn go() { s = \"c\"; }"
+    },
+    {
+      "id": "f4-roadmap-else",
+      "kind": "handler",
+      "status": "roadmap",
+      "spec": "F4 §3.1",
+      "expect": {
+        "state": {
+          "n": 2
+        }
+      },
+      "v0": "v0 else branch never executes; n stays 0",
+      "script": "state n: i64 = 0; fn go() { if n > 0 { n = 1; } else { n = 2; } }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ]
+    },
+    {
+      "id": "f4-roadmap-logic-ops",
+      "kind": "handler",
+      "status": "roadmap",
+      "spec": "F4 §3.3",
+      "expect": {
+        "state": {
+          "n": 5
+        }
+      },
+      "v0": "v0 rejects &&/|| and breaks ! despite SPEC §4",
+      "script": "state n: i64 = 0; fn go() { if n == 0 && !false || false { n = 5; } }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ]
+    },
+    {
+      "id": "f4-roadmap-compound-mul-div-mod",
+      "kind": "handler",
+      "status": "roadmap",
+      "spec": "F4 §4",
+      "expect": {
+        "state": {
+          "n": 2
+        }
+      },
+      "v0": "v0 supports only += and -=",
+      "script": "state n: i64 = 3; fn go() { n *= 4; n /= 5; n %= 4; }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ]
+    },
+    {
+      "id": "f4-roadmap-int-division",
+      "kind": "handler",
+      "status": "roadmap",
+      "spec": "F4 §4 / RFC-F4-3",
+      "expect": {
+        "state": {
+          "n": 3
+        }
+      },
+      "v0": "v0 yields float 3.5",
+      "script": "state n: i64 = 7; fn go() { n = n / 2; }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ]
+    },
+    {
+      "id": "f4-roadmap-overflow-trap",
+      "kind": "handler",
+      "status": "roadmap",
+      "spec": "F4 §4 / RFC-F4-1",
+      "expect": {
+        "error_code": "E_OVERFLOW",
+        "state": {
+          "n": 9223372036854775807
+        }
+      },
+      "v0": "v0 unbounded Python int: n becomes 9223372036854775808",
+      "script": "state n: i64 = 9223372036854775807; fn go() { n += 1; }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ]
+    },
+    {
+      "id": "f4-roadmap-atomic-rollback",
+      "kind": "handler",
+      "status": "roadmap",
+      "spec": "F4 §5.3",
+      "expect": {
+        "error_code": "E_DIV_ZERO",
+        "state": {
+          "n": 1
+        }
+      },
+      "v0": "v0 mutates in place: trap leaves n=99 live",
+      "script": "state n: i64 = 1; fn go() { n = 99; n = n / 0; }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ]
+    },
+    {
+      "id": "f4-roadmap-bounds-negative",
+      "kind": "handler",
+      "status": "roadmap",
+      "spec": "F4 §4",
+      "expect": {
+        "error_code": "E_BOUNDS",
+        "state": {
+          "xs": [
+            "a",
+            "b"
+          ],
+          "s": ""
+        }
+      },
+      "v0": "v0 allows xs[-1] Python-style",
+      "script": "state xs: [str] = [\"a\", \"b\"]; state s: str = \"\"; fn go() { s = xs[-1]; }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ]
+    },
+    {
+      "id": "f4-roadmap-fuel",
+      "kind": "handler",
+      "status": "roadmap",
+      "spec": "F4 §7",
+      "expect": {
+        "error_code": "E_FUEL",
+        "note": "appending past scratch/fuel budget traps and rolls back"
+      },
+      "v0": "v0 has no fuel or memory caps",
+      "script": "state xs: [str] = []; fn go() { xs.append(\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"); }",
+      "events": [
+        {
+          "handler": "go",
+          "repeat": 200000
+        }
+      ]
+    },
+    {
+      "id": "f4-roadmap-capability-undeclared",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F4 §6.1 default-deny",
+      "expect": {
+        "error_code": "E_CAPABILITY"
+      },
+      "v0": "v0 has no capability system or manifest",
+      "script": "state n: i64 = 0; fn go() { log(\"hi\"); }",
+      "capabilities": []
+    },
+    {
+      "id": "f4-roadmap-capability-log-granted",
+      "kind": "handler",
+      "status": "roadmap",
+      "spec": "F4 §6.2 id 0",
+      "expect": {
+        "state": {
+          "n": 1
+        },
+        "log": [
+          "hi"
+        ]
+      },
+      "v0": "v0 has no log capability",
+      "script": "state n: i64 = 0; fn go() { log(\"hi\"); n = 1; }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ],
+      "capabilities": [
+        "log"
+      ]
+    },
+    {
+      "id": "f4-roadmap-input-missing-load-error",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F4 §3.4",
+      "expect": {
+        "error_code": "E_SCRIPT_TYPE"
+      },
+      "v0": "v0 input.nope silently reads empty string",
+      "source": "page { text \"x\" }",
+      "script": "state s: str = \"z\"; fn go() { s = input.nope; }"
+    },
+    {
+      "id": "f4-roadmap-undeclared-assign",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F4 §4",
+      "expect": {
+        "error_code": "E_SCRIPT_TYPE"
+      },
+      "v0": "v0 creates the undeclared slot m",
+      "script": "state n: i64 = 0; fn go() { m = 1; }"
+    },
+    {
+      "id": "f4-roadmap-append-type",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F4 §4",
+      "expect": {
+        "error_code": "E_SCRIPT_TYPE"
+      },
+      "v0": "v0 appends a string to [i64]",
+      "script": "state xs: [i64] = []; fn go() { xs.append(\"x\"); }"
+    },
+    {
+      "id": "f4-roadmap-method-call",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F4 §3.2 whitelist",
+      "expect": {
+        "error_code": "E_SCRIPT_SYNTAX"
+      },
+      "v0": "v0 eval whitelist leaks Python method calls: s.upper() evaluates",
+      "script": "state s: str = \"a\"; fn go() { s = s.upper(); }"
+    },
+    {
+      "id": "f4-roadmap-dup-decl",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F4 §3.5",
+      "expect": {
+        "error_code": "E_SCRIPT_TYPE"
+      },
+      "v0": "v0 silently overwrites duplicate state/handlers",
+      "script": "state n: i64 = 1; state n: i64 = 2; fn go() { n = 3; }"
+    },
+    {
+      "id": "f4-roadmap-nonliteral-init",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F4 §3.4",
+      "expect": {
+        "error_code": "E_SCRIPT_TYPE"
+      },
+      "v0": "v0 evaluates 1+2 as the initialiser",
+      "script": "state n: i64 = 1 + 2; fn go() { n = 3; }"
+    },
+    {
+      "id": "f4-roadmap-string-semicolon",
+      "kind": "handler",
+      "status": "roadmap",
+      "spec": "F4 §3.1 lexical",
+      "expect": {
+        "state": {
+          "s": "c;d}"
+        }
+      },
+      "v0": "v0 statement splitter breaks on ; and } inside strings",
+      "script": "state s: str = \"a;b\"; fn go() { s = \"c;d}\"; }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ]
+    },
+    {
+      "id": "f4-roadmap-helper-fn-s2",
+      "kind": "handler",
+      "status": "roadmap",
+      "spec": "F4 §1 S2 reserved",
+      "expect": {
+        "state": {
+          "n": 6
+        },
+        "note": "S2: pure helper with params/return; S1 checker rejects"
+      },
+      "v0": "v0 handlers take no params and helpers do not exist",
+      "script": "state n: i64 = 0; fn double(x: i64) -> i64 { return x * 2; } fn go() { n = double(3); }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ],
+      "stage": "S2"
+    },
+    {
+      "id": "f4-roadmap-bounded-for-s2",
+      "kind": "handler",
+      "status": "roadmap",
+      "spec": "F4 §1 S2 reserved",
+      "expect": {
+        "state": {
+          "xs": [
+            1,
+            2
+          ],
+          "n": 3
+        },
+        "note": "S2 bounded iteration; S1 checker rejects"
+      },
+      "v0": "v0 has no loop statement",
+      "script": "state xs: [i64] = [1, 2]; state n: i64 = 0; fn go() { for x in xs { n += x; } }",
+      "events": [
+        {
+          "handler": "go"
+        }
+      ],
+      "stage": "S2"
+    },
+    {
+      "id": "f4-roadmap-persist-state-s3",
+      "kind": "check",
+      "status": "roadmap",
+      "spec": "F4 §5.2 S3 reserved",
+      "expect": {
+        "error_code": null,
+        "note": "S3 persist scope; S1 checker rejects with plain diagnostic"
+      },
+      "v0": "v0 state dies with the session; no scope syntax",
+      "script": "state persist count: i64 = 0; fn inc() { count += 1; }",
+      "stage": "S3"
+    }
+  ]
+}

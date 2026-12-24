@@ -1,0 +1,839 @@
+{
+  "vector_set": "hypertok-f6-f8",
+  "version": "0.1.0",
+  "status": "M0 draft; cases proposed until reference/owning lane passes them (conformance/README §5.4)",
+  "spec_refs": [
+    "spec/F5-interface-note.md",
+    "spec/F6-identity-permissions.md",
+    "spec/F7-rendering-theme.md",
+    "spec/F8-bridge.md"
+  ],
+  "notes": "Semantic/negative/budget outcomes, exact decisions and counts. No frame-type or error-code numbers: Lane A allocates. No real credentials or keys.",
+  "cases": [
+    {
+      "id": "f5-gate-001",
+      "spec": "F5-interface-note §4",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "age_credential": "absent"
+      },
+      "when": "navigate to adults.xxx",
+      "expect": {
+        "decision": "refuse",
+        "page": "age-gate",
+        "name_specific_requests": 0,
+        "continue_button": false
+      }
+    },
+    {
+      "id": "f5-gate-002",
+      "spec": "F5-interface-note §4",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "age_credential": "expired"
+      },
+      "when": "follow link to adults.xxx",
+      "expect": {
+        "decision": "refuse",
+        "page": "age-gate-renew",
+        "name_specific_requests": 0
+      }
+    },
+    {
+      "id": "f5-gate-003",
+      "spec": "F5-interface-note §4",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "age_credential": "absent",
+        "snapshot_contains_xxx_records": true
+      },
+      "when": "navigate to adults.xxx",
+      "expect": {
+        "decision": "refuse",
+        "name_specific_requests": 0,
+        "record_used": false
+      }
+    },
+    {
+      "id": "f5-gate-004",
+      "spec": "F5-interface-note §4",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "age_credential": "absent"
+      },
+      "when": "render page linking adults.xxx with title/thumbnail",
+      "expect": {
+        "placeholder": "name-only",
+        "prefetch_requests": 0,
+        "title_shown": false
+      }
+    },
+    {
+      "id": "f5-gate-005",
+      "spec": "F5-interface-note §3",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "age_credential": "valid"
+      },
+      "when": "navigate to adults.xxx",
+      "expect": {
+        "decision": "allow",
+        "proof_bound_to": [
+          "site_name",
+          "server_nonce",
+          "epoch"
+        ],
+        "raw_credential_sent": false,
+        "site_learns": [
+          "18+",
+          "issuer_class",
+          "epoch"
+        ]
+      }
+    },
+    {
+      "id": "f5-gate-006",
+      "spec": "F5-interface-note §3",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "age_credential": "valid"
+      },
+      "when": "replay proof captured at other.xxx / earlier session",
+      "expect": {
+        "decision": "refuse",
+        "error_class": "age_proof_invalid"
+      }
+    },
+    {
+      "id": "f5-gate-007",
+      "spec": "F5-interface-note §3",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "age_credential": "interim-token"
+      },
+      "when": "show credential in settings",
+      "expect": {
+        "labelled_linkable": true,
+        "described_as_private": false
+      }
+    },
+    {
+      "id": "f5-record-001",
+      "spec": "F5-interface-note §2",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "record": "bit-flipped signature"
+      },
+      "when": "resolve counter.tok",
+      "expect": {
+        "decision": "refuse",
+        "error_class": "bad_signature",
+        "connected": false
+      }
+    },
+    {
+      "id": "f5-record-002",
+      "spec": "F5-interface-note §2",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "record": "serial lower than pinned"
+      },
+      "when": "resolve counter.tok",
+      "expect": {
+        "decision": "refuse",
+        "error_class": "serial_rollback"
+      }
+    },
+    {
+      "id": "f5-record-003",
+      "spec": "F5-interface-note §2",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "record": "alias_of crosses .tok->.xxx"
+      },
+      "when": "resolve alias.tok",
+      "expect": {
+        "decision": "refuse",
+        "error_class": "namespace_mismatch"
+      }
+    },
+    {
+      "id": "f5-record-004",
+      "spec": "F5-interface-note §2",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "tls_key": "differs from site_key_fingerprint"
+      },
+      "when": "connect counter.tok",
+      "expect": {
+        "decision": "refuse",
+        "error_class": "tls_key_mismatch",
+        "tree_rendered": false
+      }
+    },
+    {
+      "id": "f5-record-005",
+      "spec": "F5-interface-note §2",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "record": "valid, status=active"
+      },
+      "when": "resolve counter.tok",
+      "expect": {
+        "decision": "allow",
+        "age_proof_required": false
+      }
+    },
+    {
+      "id": "f6-id-001",
+      "spec": "F6 §1-2",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "grants": {}
+      },
+      "when": "first visit counter.tok",
+      "expect": {
+        "identity_sent": false,
+        "hello_fields": [
+          "versions",
+          "feature_bits"
+        ]
+      }
+    },
+    {
+      "id": "f6-id-002",
+      "spec": "F6 §2",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "grants": {
+          "a.tok": [
+            "identity"
+          ],
+          "b.tok": [
+            "identity"
+          ]
+        }
+      },
+      "when": "visit both sites",
+      "expect": {
+        "pseudonym_keys_equal": false,
+        "cross_site_linkable": false
+      }
+    },
+    {
+      "id": "f6-id-003",
+      "spec": "F6 §2",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "grants": {
+          "a.tok": [
+            "identity"
+          ]
+        }
+      },
+      "when": "reset identity at a.tok, re-grant",
+      "expect": {
+        "new_key_differs": true,
+        "storage_cleared_unless_kept": true
+      }
+    },
+    {
+      "id": "f6-cap-001",
+      "spec": "F6 §4.1",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "declared": [
+          "storage"
+        ]
+      },
+      "when": "site requests media_capture",
+      "expect": {
+        "decision": "deny",
+        "prompt_shown": false,
+        "error_class": "capability_denied"
+      }
+    },
+    {
+      "id": "f6-cap-002",
+      "spec": "F6 §4.3",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "declared": [
+          "notifications"
+        ]
+      },
+      "when": "site requests notifications on page load",
+      "expect": {
+        "modal_wall": false,
+        "choices": [
+          "allow-once",
+          "allow-site",
+          "deny"
+        ]
+      }
+    },
+    {
+      "id": "f6-cap-003",
+      "spec": "F6 §4.3",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "declared": [
+          "timers"
+        ],
+        "prior_decision": "deny"
+      },
+      "when": "site re-requests timers without reader action",
+      "expect": {
+        "prompt_shown": false,
+        "decision": "deny"
+      }
+    },
+    {
+      "id": "f6-cap-004",
+      "spec": "F6 §6",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "grants": {
+          "a.tok": [
+            "timers"
+          ]
+        }
+      },
+      "when": "revoke timers mid-session, handler wakes",
+      "expect": {
+        "decision": "deny",
+        "new_use_started": false
+      }
+    },
+    {
+      "id": "f6-cap-005",
+      "spec": "F6 §3",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "declared": [
+          "cross_site_fetch"
+        ],
+        "grant_targets": [
+          "b.tok"
+        ]
+      },
+      "when": "fetch c.tok",
+      "expect": {
+        "decision": "deny",
+        "wildcard_allowed": false
+      }
+    },
+    {
+      "id": "f6-cap-006",
+      "spec": "F6 §5",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "grants": {
+          "a.tok": [
+            "storage"
+          ]
+        },
+        "storage_bytes": "at quota"
+      },
+      "when": "write another key",
+      "expect": {
+        "decision": "error",
+        "silent_eviction": false
+      }
+    },
+    {
+      "id": "f6-cap-007",
+      "spec": "F6 §3",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {},
+      "when": "site attempts clipboard read / raw colour prop",
+      "expect": {
+        "mechanism_exists": false,
+        "decision": "deny"
+      }
+    },
+    {
+      "id": "f6-agent-001",
+      "spec": "F6 §8",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "agent_grant": null
+      },
+      "when": "agent requests snapshot",
+      "expect": {
+        "decision": "deny",
+        "off_by_default": true
+      }
+    },
+    {
+      "id": "f6-agent-002",
+      "spec": "F6 §8",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "agent_grant": {
+          "site": "a.tok",
+          "scopes": [
+            "read"
+          ]
+        }
+      },
+      "when": "agent sends EVENT by node id",
+      "expect": {
+        "decision": "deny",
+        "read_still_allowed": true
+      }
+    },
+    {
+      "id": "f6-agent-003",
+      "spec": "F6 §8",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "agent_grant": {
+          "site": "a.tok",
+          "scopes": [
+            "read",
+            "act",
+            "navigate"
+          ]
+        }
+      },
+      "when": "agent navigates adults.xxx without age scope",
+      "expect": {
+        "decision": "refuse",
+        "name_specific_requests": 0
+      }
+    },
+    {
+      "id": "f6-agent-004",
+      "spec": "F6 §8",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "agent_grant": {
+          "site": "a.tok",
+          "scopes": [
+            "read"
+          ]
+        }
+      },
+      "when": "snapshot page containing password input + instruction-like text",
+      "expect": {
+        "password_value_in_snapshot": false,
+        "page_text_delimited_as_data": true
+      }
+    },
+    {
+      "id": "f6-agent-005",
+      "spec": "F6 §8",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "agent_grant": {
+          "site": "a.tok",
+          "scopes": [
+            "act"
+          ],
+          "confirm_each": true
+        }
+      },
+      "when": "agent acts",
+      "expect": {
+        "pending_event_shown_before_send": true,
+        "audit_log_entry": true,
+        "revocable_mid_session": true
+      }
+    },
+    {
+      "id": "f7-theme-001",
+      "spec": "F7 §1-2",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "tree": "button tone=danger"
+      },
+      "when": "render default theme",
+      "expect": {
+        "token": "danger",
+        "raw_colour_from_site": false
+      }
+    },
+    {
+      "id": "f7-theme-002",
+      "spec": "F7 §2",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "tree": "text color=#ff0000 font=ComicSans size=99px"
+      },
+      "when": "render",
+      "expect": {
+        "hostile_props_ignored": true,
+        "error_page": false,
+        "reader_font_size_used": true
+      }
+    },
+    {
+      "id": "f7-theme-003",
+      "spec": "F7 §2",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "tree": "button tone=chartreuse"
+      },
+      "when": "render",
+      "expect": {
+        "fallback_tone": "default",
+        "fatal": false
+      }
+    },
+    {
+      "id": "f7-theme-004",
+      "spec": "F7 §5",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "tree": "counter example"
+      },
+      "when": "switch theme / text size",
+      "expect": {
+        "server_round_trips": 0,
+        "rerendered": true
+      }
+    },
+    {
+      "id": "f7-theme-005",
+      "spec": "F7 §8",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "themes": [
+          "bright-cool",
+          "high-contrast",
+          "large-text"
+        ]
+      },
+      "when": "measure every tone on its surface",
+      "expect": {
+        "body_contrast_min": 4.5,
+        "large_ui_contrast_min": 3.0
+      }
+    },
+    {
+      "id": "f7-render-001",
+      "spec": "F7 §3",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "tree": "unknown tag wrapping text child"
+      },
+      "when": "render",
+      "expect": {
+        "children_rendered": true,
+        "fatal": false
+      }
+    },
+    {
+      "id": "f7-render-002",
+      "spec": "F7 §5",
+      "kind": "budget",
+      "status": "proposed",
+      "given": {
+        "tree": "counter example"
+      },
+      "when": "apply set_text diff for count",
+      "expect": {
+        "nodes_relaid_out": "O(depth)",
+        "paints": 1
+      }
+    },
+    {
+      "id": "f7-render-003",
+      "spec": "F7 §4",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "tree": "duplicate node ids"
+      },
+      "when": "apply diff to duplicated id",
+      "expect": {
+        "first_wins": true,
+        "panic": false
+      }
+    },
+    {
+      "id": "f7-input-001",
+      "spec": "F7 §6",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "tree": "button+input+link"
+      },
+      "when": "keyboard-only walk",
+      "expect": {
+        "all_interactive_reachable": true,
+        "focus_ring_visible": true
+      }
+    },
+    {
+      "id": "f7-input-002",
+      "spec": "F7 §6",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "focused": "inc button"
+      },
+      "when": "diff removes focused node",
+      "expect": {
+        "focus_moves_to": "nearest surviving ancestor next interactive",
+        "focus_lost_to_nowhere": false
+      }
+    },
+    {
+      "id": "f7-input-003",
+      "spec": "F7 §6",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "input": "new_item"
+      },
+      "when": "type 20 chars, no submit",
+      "expect": {
+        "events_sent": 0,
+        "local_edit_state": true
+      }
+    },
+    {
+      "id": "f7-chrome-001",
+      "spec": "F7 §9",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "record": "bad signature"
+      },
+      "when": "navigate counter.tok",
+      "expect": {
+        "page": "plain-language refusal",
+        "raw_error_only": false,
+        "next_action_shown": true
+      }
+    },
+    {
+      "id": "f7-chrome-002",
+      "spec": "F7 §9",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "age_credential": "absent",
+        "history": [
+          "adults.xxx"
+        ]
+      },
+      "when": "open autocomplete",
+      "expect": {
+        "xxx_suggested": false
+      }
+    },
+    {
+      "id": "f8-bridge-001",
+      "spec": "F8 §3",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "html": "article with h1/p/ul/a/img"
+      },
+      "when": "convert",
+      "expect": {
+        "nodes": [
+          "page",
+          "heading",
+          "text",
+          "list",
+          "item",
+          "link",
+          "image"
+        ],
+        "all_images_present": true,
+        "all_links_present": true
+      }
+    },
+    {
+      "id": "f8-bridge-002",
+      "spec": "F8 §2-3",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "html": "page with script/style/trackers"
+      },
+      "when": "convert",
+      "expect": {
+        "script_in_tree": false,
+        "style_in_tree": false,
+        "loss_report_counts_them": true
+      }
+    },
+    {
+      "id": "f8-bridge-003",
+      "spec": "F8 §2",
+      "kind": "budget",
+      "status": "proposed",
+      "given": {
+        "html": "12 images, one 5MiB"
+      },
+      "when": "convert",
+      "expect": {
+        "images_in_tree_max": 10,
+        "each_max_bytes": 2097152,
+        "total_max_bytes": 6291456,
+        "downscaled_max_width_px": 760,
+        "dropped_silently": false
+      }
+    },
+    {
+      "id": "f8-bridge-004",
+      "spec": "F8 §4",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "html": "relative link + fragment + mailto + javascript: link"
+      },
+      "when": "convert and click each",
+      "expect": {
+        "relative_stays_in_bridge": true,
+        "fragment_scrolls": true,
+        "mailto_labelled": true,
+        "javascript_becomes_labelled_text": true
+      }
+    },
+    {
+      "id": "f8-bridge-005",
+      "spec": "F8 §5",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "form": "password field, action other-origin"
+      },
+      "when": "submit",
+      "expect": {
+        "decision": "refuse",
+        "credentials_sent": false,
+        "logged": false
+      }
+    },
+    {
+      "id": "f8-bridge-006",
+      "spec": "F8 §6",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "html": "ordinary article"
+      },
+      "when": "render bridged page",
+      "expect": {
+        "provenance_label": "via bridge",
+        "original_shown": true,
+        "identity_key": false,
+        "capabilities": []
+      }
+    },
+    {
+      "id": "f8-bridge-007",
+      "spec": "F8 §6",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "origin": "known-adult"
+      },
+      "when": "convert",
+      "expect": {
+        "decision": "refuse",
+        "default_policy": "refuse",
+        "open_original_link": true
+      }
+    },
+    {
+      "id": "f8-bridge-008",
+      "spec": "F8 §7",
+      "kind": "negative",
+      "status": "proposed",
+      "given": {
+        "url": "http://127.0.0.1/admin",
+        "redirect_to": "http://169.254.169.254/"
+      },
+      "when": "convert",
+      "expect": {
+        "decision": "refuse",
+        "fetched_private": false
+      }
+    },
+    {
+      "id": "f8-bridge-009",
+      "spec": "F8 §1",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "html": "JS-walled page"
+      },
+      "when": "convert",
+      "expect": {
+        "placeholder_honest": true,
+        "fake_render": false,
+        "open_original_link": true
+      }
+    },
+    {
+      "id": "f8-bridge-010",
+      "spec": "F8 §3",
+      "kind": "semantic",
+      "status": "proposed",
+      "given": {
+        "html": "table + blockquote + code + video"
+      },
+      "when": "convert",
+      "expect": {
+        "table": "column-of-rows",
+        "quote_tone": true,
+        "code_monospace": true,
+        "video": "labelled placeholder + link out"
+      }
+    },
+    {
+      "id": "f2-budget-001",
+      "spec": "conformance/README §4",
+      "kind": "budget",
+      "status": "active",
+      "given": {
+        "tree": "counter example"
+      },
+      "when": "click inc, measure DIFF frame incl framing",
+      "expect": {
+        "diff_frame_bytes_lt": 48,
+        "v0_measured_lt": 40
+      }
+    }
+  ]
+}
