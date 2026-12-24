@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "hypertok-core"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "HyperTok wire v1 core codec: canonical values, frames, component trees, atomic diffs (F1/F2). Std-only, no external dependencies."
+
+[dependencies]

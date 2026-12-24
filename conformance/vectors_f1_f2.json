@@ -561,7 +561,7 @@
    "kind": "golden",
    "status": "active",
    "spec": "F1 §6.4",
-   "description": "EVENT frame for counter click (9 B on wire)",
+   "description": "EVENT frame for counter click (10 B on wire)",
    "given": "wire version 1, canonical encoding (F1 §3)",
    "when": "decode frame bytes, then re-encode",
    "expect": "accept; decoded matches; re-encode reproduces hex exactly",
@@ -570,7 +570,7 @@
     "type": 7,
     "name": "EVENT",
     "handler": "inc",
-    "bytes": 9
+    "bytes": 10
    },
    "prototype_verified": true
   },
